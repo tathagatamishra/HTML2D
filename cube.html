@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Document</title>
+    <style>
+        * {
+            scrollbar-width: none;
+            padding: 0px;
+            margin: 0px;
+        }
+        html, body {
+            background: #000000;
+        }
+    </style>
+  </head>
+  <body>
+    <canvas
+      id="heroCanvas"
+    ></canvas>
+
+    <!-- Scripts Starts Here -->
+    <script>
+      const BGColor = "#000000";
+      const FGColor = "#ff8000";
+      const LineColor = "#ff8000";
+
+      console.log(heroCanvas);
+      heroCanvas.width = window.innerWidth;
+      heroCanvas.height = window.innerHeight;
+
+      const context = heroCanvas.getContext("2d");
+      console.log(context);
+
+      function clearBG() {
+        context.fillStyle = BGColor;
+        context.fillRect(0, 0, heroCanvas.width, heroCanvas.height);
+      }
+
+      function createVertex({ x, y }, size) {
+        // x & y coordinate, s = width & height
+        !size && (size = 10);
+        context.fillStyle = FGColor;
+        context.fillRect(x - size / 2, y - size / 2, size, size);
+      }
+
+      function drawLine(vert1, vert2) {
+        context.lineWidth = 2;
+        context.strokeStyle = LineColor;
+
+        context.beginPath();
+        context.moveTo(vert1.x, vert1.y);
+        context.lineTo(vert2.x, vert2.y);
+        context.stroke();
+      }
+
+      function coordinate(vertex) {
+        // x' = x/z
+        // y' = y/z
+        // this formula depends on -x1 -> x1 & -y1 -> y1 coordinate
+        // HTML depends on 0 -> canvasWidth & 0 -> canvasHeight
+        // -1..1
+        // -> (-1..1)+1 => 0..2
+        // -> (0..2)/2 => 0..1
+        // -> 1-(0..1) to flip the coordinate
+        // -> (0..1)*canvasHeight
+
+        return {
+          x: ((vertex.x + 1) / 2) * heroCanvas.width,
+          y: (1 - (vertex.y + 1) / 2) * heroCanvas.height,
+        };
+      }
+
+      // The 3 coordinate formula
+      // x, y, z
+      // x' = x/z
+      // y' = y/z
+      function projectZon2D({ x, y, z }) {
+        return {
+          x: x / z,
+          y: y / z,
+        };
+      }
+
+      // array of vertex
+      const vertices = [
+        { x: 0.5, y: 0.5, z: 0.5 },
+        { x: 0.5, y: -0.5, z: 0.5 },
+        { x: -0.5, y: -0.5, z: 0.5 },
+        { x: -0.5, y: 0.5, z: 0.5 },
+
+        { x: 0.5, y: 0.5, z: -0.5 },
+        { x: 0.5, y: -0.5, z: -0.5 },
+        { x: -0.5, y: -0.5, z: -0.5 },
+        { x: -0.5, y: 0.5, z: -0.5 },
+      ];
+
+      const faces = [
+        [0, 1, 2, 3],
+        [4, 5, 6, 7],
+        [0, 4],
+        [1, 5],
+        [2, 6],
+        [3, 7],
+      ];
+
+      function translateZ({ x, y, z }, dz) {
+        return { x, y, z: z + dz };
+      }
+
+      // Rotation Formula on xy plane
+      // x' = xcosθ - ysinθ
+      // y' = xsinθ + ycosθ
+      // z' = z
+      // θ = angle
+      function rotateOnXZ({ x, y, z }, angle) {
+        const cos = Math.cos(angle);
+        const sin = Math.sin(angle);
+        return {
+          x: x * cos - z * sin,
+          y,
+          z: x * sin + z * cos,
+        };
+      }
+
+      const frames = 120;
+      // FPS
+      let dt = 1 / frames;
+      // z offset
+      let dz = 2;
+      // θ = 0
+      let angle = 0;
+
+      function renderFrame() {
+        // 1 second per 60 frames
+        const dt = 1 / frames;
+
+        // animate on z
+        // dz += 1 * dt;
+
+        // 1 rotation per second
+        angle += (2 * Math.PI * dt) / 12;
+
+        clearBG();
+
+        // loop on vertices
+        for (const vertex of vertices) {
+          // set location of a vertex xyz coordinate
+          // animate z coordinate of the vertex
+          // project the vertex on 2D xy plane
+          // convert the coordinate system
+          // create a vertex
+          createVertex(
+            coordinate(projectZon2D(translateZ(rotateOnXZ(vertex, angle), dz))),
+          );
+        }
+        // addVertex(coordinate(projectZon2D({ x: 0.5, y: 0.5, z: 1 + dz })))
+        // we only want the z to be away from our eye/camera
+        // Because its a projection
+        // So there is no difference btw, z = 1 || -1
+
+        // connect the vertices of a face
+        for (const f of faces) {
+          // 0 -> 1 -> 2 -> 3 -> 0
+          for (let i = 0; i < f.length; i++) {
+            const vertA = vertices[f[i]];
+            // const vertB = vertex[f[i+1]]
+            // but because of buffer overrun (wtf) it will be
+            const vertB = vertices[f[(i + 1) % f.length]];
+
+            drawLine(
+              coordinate(
+                projectZon2D(translateZ(rotateOnXZ(vertA, angle), dz)),
+              ),
+              coordinate(
+                projectZon2D(translateZ(rotateOnXZ(vertB, angle), dz)),
+              ),
+            );
+          }
+        }
+
+        // reschedule
+        setTimeout(renderFrame, 1000 / frames);
+      }
+
+      // schedule
+      setTimeout(renderFrame, 1000 / frames);
+    </script>
+  </body>
+</html>
