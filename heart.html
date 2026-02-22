@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Document</title>
+    <title>HEART SHAPE</title>
     <style>
       * {
         scrollbar-width: none;
@@ -12,12 +12,18 @@
       }
       html,
       body {
+        width: 100vw;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
         background: #000000;
       }
     </style>
   </head>
   <body>
-    <canvas id="heroCanvas"></canvas>
+    <canvas id="myCanvas"></canvas>
 
     <script>
       // array of vertex
@@ -37,7 +43,7 @@
         { x: -2, y: 3, z: 1 },
         { x: -1, y: 3, z: 1 },
         { x: 0, y: 2, z: 1 },
-        
+
         { x: 0, y: 2, z: -1 },
         { x: 1, y: 3, z: -1 },
         { x: 2, y: 3, z: -1 },
@@ -79,16 +85,16 @@
       const FGColor = "#fff";
       const LineColor = "#ff133e";
 
-      console.log(heroCanvas);
-      heroCanvas.width = window.innerWidth;
-      heroCanvas.height = window.innerHeight;
+      console.log(myCanvas);
+      myCanvas.width = 720;
+      myCanvas.height = 720;
 
-      const context = heroCanvas.getContext("2d");
+      const context = myCanvas.getContext("2d");
       console.log(context);
 
       function clearBG() {
         context.fillStyle = BGColor;
-        context.fillRect(0, 0, heroCanvas.width, heroCanvas.height);
+        context.fillRect(0, 0, myCanvas.width, myCanvas.height);
       }
 
       function createVertex({ x, y }, size) {
@@ -120,8 +126,8 @@
         // -> (0..1)*canvasHeight
 
         return {
-          x: ((vertex.x + 1) / 2) * heroCanvas.width,
-          y: (1 - (vertex.y + 1) / 2) * heroCanvas.height,
+          x: ((vertex.x + 1) / 2) * myCanvas.width,
+          y: (1 - (vertex.y + 1) / 2) * myCanvas.height,
         };
       }
 
@@ -170,8 +176,13 @@
         // animate on z
         // dz += 1 * dt;
 
-        // 1 rotation per second
-        angle += (2 * Math.PI * dt) / 12;
+        // 1 = 1 rotation per second
+        // 2 = 2 rotations per second
+        // 0.5 = half rotation per second
+        const speedMultiplier = 0.2;
+
+        // (2 * Math.PI * dt) = 1 rotation per second
+        angle += (2 * Math.PI * dt) * speedMultiplier;
 
         clearBG();
 
